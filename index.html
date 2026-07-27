@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>GAF GAME</title>
+<meta name="description" content="Feed your British boss beers. He only gets happier.">
+<!-- Link-preview cards (Slack / iMessage / Twitter). No og:image: data-URI images aren't fetched by these platforms and there's no hosted image. -->
+<meta property="og:title" content="FEED GAF BEERS">
+<meta property="og:description" content="Feed your British boss beers. He only gets happier.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="FEED GAF BEERS">
+<meta name="twitter:description" content="Feed your British boss beers. He only gets happier.">
+<!-- Inline 1-bit pint-glass favicon (data URI, no network request) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http://www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20fill%3D%27white%27/%3E%3Cpath%20d%3D%27M9%2011H23L21%2028H11Z%27%20fill%3D%27white%27%20stroke%3D%27black%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M9%2011q3%20-6%207%20-3q3%20-6%207%200Z%27%20fill%3D%27white%27%20stroke%3D%27black%27%20stroke-width%3D%272%27/%3E%3Cpath%20d%3D%27M12%2015H20M12%2019H20M12%2023H19%27%20stroke%3D%27black%27%20stroke-width%3D%271.5%27%20fill%3D%27none%27/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#000;
+    --paper:#d9d9d9;
+    --white:#fff;
+  }
+  *{ box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; overflow:hidden; background:#8a8a8a; }
+  body{
+    font-family:"Monaco","Courier New",monospace;
+    cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2721%27%20height%3D%2725%27%20viewBox%3D%270%200%2021%2025%27%3E%3Cpath%20d%3D%27M2%202L2%2019L7%2014L10%2022L13%2021L10%2013L16%2013Z%27%20fill%3D%27black%27%20stroke%3D%27white%27%20stroke-width%3D%271.5%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 2 2, default;
+  }
+
+  /* full-viewport play area */
+  #play{
+    position:fixed; inset:6px;
+    background:var(--paper);
+    border:3px solid var(--ink);
+    overflow:hidden;
+  }
+  /* striped title bar strip across the top */
+  #titlebar{
+    position:absolute; top:0; left:0; right:0; height:26px;
+    border-bottom:3px solid var(--ink);
+    background:repeating-linear-gradient(to bottom, #000 0 2px, #fff 2px 4px);
+    display:flex; align-items:center; justify-content:center;
+    z-index:5;
+  }
+  #titlebar .plate{
+    background:var(--paper); border:2px solid var(--ink);
+    padding:0 14px; font-weight:bold; letter-spacing:1px;
+    font-size:13px;
+  }
+  h1#heading{
+    position:absolute; top:34px; left:0; right:0; margin:0;
+    text-align:center; font-size:clamp(20px,5vw,40px);
+    font-weight:bold; letter-spacing:2px; z-index:4;
+    text-shadow:1px 1px 0 var(--white);
+  }
+
+  #counter{
+    position:absolute; top:34px; right:10px; z-index:6;
+    background:var(--white); border:2px solid var(--ink);
+    padding:4px 8px; font-size:14px; font-weight:bold;
+    box-shadow:2px 2px 0 var(--ink);
+  }
+  #mutebtn{
+    position:absolute; top:34px; left:10px; z-index:6;
+    width:34px; height:30px; background:var(--white);
+    border:2px solid var(--ink); box-shadow:2px 2px 0 var(--ink);
+    display:flex; align-items:center; justify-content:center; padding:0;
+    cursor:inherit;
+  }
+  #mutebtn:active{ transform:translate(2px,2px); box-shadow:none; }
+
+  /* Gaf */
+  #gaf{
+    position:absolute; left:14px; bottom:14px;
+    width:210px; height:270px; z-index:2;
+    touch-action:none;
+  }
+  #gafSvg{ width:100%; height:100%; display:block; transition:transform .18s ease-out; }
+  #mouthTarget{ position:absolute; left:50%; top:60%; width:0; height:0; }
+
+  #speech{
+    position:absolute; left:50%; top:-6px; transform:translate(-50%,-100%);
+    background:var(--white); border:3px solid var(--ink);
+    padding:8px 12px; font-size:13px; font-weight:bold; white-space:nowrap;
+    box-shadow:3px 3px 0 var(--ink); max-width:78vw; white-space:normal; text-align:center;
+    z-index:9;
+  }
+  #speech::after{
+    content:""; position:absolute; left:28px; bottom:-14px;
+    width:0; height:0; border:8px solid transparent;
+    border-top-color:var(--ink);
+  }
+  #speech::before{
+    content:""; position:absolute; left:30px; bottom:-9px;
+    width:0; height:0; border:6px solid transparent;
+    border-top-color:var(--white); z-index:1;
+  }
+  #speech.panic{ font-weight:900; letter-spacing:.5px; animation:blink .38s steps(1) infinite; }
+  @keyframes blink{ 50%{ opacity:.15; } }
+  .hidden{ display:none !important; }
+
+  /* Crate */
+  #crate{
+    position:absolute; right:14px; bottom:14px;
+    width:210px; height:150px; z-index:2;
+  }
+  #crateSvg{ width:100%; height:100%; display:block; }
+
+  /* Pint (dragged) */
+  #pintLayer{ position:fixed; inset:0; z-index:20; pointer-events:none; }
+  .pint{
+    position:fixed; width:58px; height:82px; pointer-events:auto;
+    touch-action:none; z-index:20;
+    transition:left .28s cubic-bezier(.3,1.4,.5,1), top .28s cubic-bezier(.3,1.4,.5,1);
+  }
+  .pint.grabbing{ transition:none; }
+  .pint.wobble{ animation:wob 1.6s ease-in-out infinite; }
+  @keyframes wob{ 0%,100%{ transform:rotate(-3deg);} 50%{ transform:rotate(3deg);} }
+
+  .float{
+    position:absolute; z-index:3; pointer-events:none;
+    animation:floatUp 2.4s linear forwards;
+  }
+  @keyframes floatUp{
+    0%{ transform:translateY(0) scale(1); opacity:1; }
+    100%{ transform:translateY(-150px) scale(1.3); opacity:0; }
+  }
+
+  /* Classic Mac System 1 dialog */
+  #overlay{ position:absolute; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; }
+  #overlay.blocking{ background:rgba(0,0,0,0); }
+  .macwin{
+    background:var(--white); border:2px solid var(--ink);
+    box-shadow:0 0 0 2px var(--white), 4px 4px 0 var(--ink);
+    min-width:260px; max-width:86vw; z-index:41;
+  }
+  .macwin .bar{
+    height:22px; border-bottom:2px solid var(--ink);
+    background:repeating-linear-gradient(to bottom,#000 0 1px,#fff 1px 3px);
+    display:flex; align-items:center; padding:0 5px;
+  }
+  .macwin .closebox{
+    width:13px; height:13px; background:var(--white);
+    border:2px solid var(--ink); cursor:inherit;
+  }
+  .macwin .body{ padding:18px 20px; text-align:center; }
+  .macwin .big{ font-size:30px; font-weight:bold; letter-spacing:2px; }
+  .macwin .sub{ font-size:12px; margin-top:8px; letter-spacing:1px; }
+  .macwin .prompt{ font-size:14px; font-weight:bold; line-height:1.5; letter-spacing:1px; }
+  .macwin input{
+    font-family:inherit; font-size:16px; margin-top:12px; padding:6px 8px;
+    border:2px solid var(--ink); width:160px; max-width:70vw; text-align:center; background:var(--white);
+    text-transform:lowercase;
+  }
+  .macwin .btnrow{ margin-top:14px; }
+  .macwin button.ok{
+    font-family:inherit; font-size:14px; font-weight:bold; padding:5px 20px;
+    background:var(--white); border:2px solid var(--ink);
+    box-shadow:0 0 0 2px var(--white),3px 3px 0 var(--ink); cursor:inherit;
+  }
+  .macwin button.ok:active{ transform:translate(3px,3px); box-shadow:0 0 0 2px var(--white); }
+  .macwin .warn{ font-size:11px; margin-top:10px; height:14px; letter-spacing:2px; }
+  .macwin.nice .body{ padding:32px 40px; }
+  .shake{ animation:shk .4s; }
+  @keyframes shk{
+    0%,100%{ transform:translateX(0);} 20%{transform:translateX(-8px);}
+    40%{transform:translateX(8px);} 60%{transform:translateX(-6px);} 80%{transform:translateX(6px);}
+  }
+
+  @media (max-width:640px){
+    #gaf{ width:150px; height:196px; left:6px; bottom:8px; }
+    #crate{ width:150px; height:108px; right:6px; bottom:8px; }
+    #counter{ font-size:10px; padding:3px 5px; }
+    h1#heading{ font-size:15px; letter-spacing:1px; top:36px; }
+  }
+</style>
+</head>
+<body>
+<div id="play">
+  <div id="titlebar"><span class="plate">GAF GAME</span></div>
+  <h1 id="heading">FEED GAF BEERS</h1>
+  <div id="counter">BEERS: 0</div>
+  <button id="mutebtn" title="mute (M)"></button>
+
+  <div id="gaf">
+    <svg id="gafSvg" viewBox="0 0 200 270" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="hatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#000" stroke-width="2"/>
+        </pattern>
+        <pattern id="hatchFine" width="4" height="4" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+          <line x1="0" y1="0" x2="0" y2="4" stroke="#000" stroke-width="1.4"/>
+        </pattern>
+      </defs>
+      <g id="gafInner"></g>
+    </svg>
+    <div id="mouthTarget"></div>
+    <div id="speech" class="hidden"></div>
+  </div>
+
+  <div id="crate">
+    <svg id="crateSvg" viewBox="0 0 210 150" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div id="pintLayer"></div>
+  <div id="overlay" class="hidden"></div>
+</div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------ *
+ *  GAF GAME  — a parody of egggame.org. Feed pints to a British boss. *
+ * ------------------------------------------------------------------ */
+
+const rand = (a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick = arr=>arr[Math.floor(Math.random()*arr.length)];
+const $ = id=>document.getElementById(id);
+
+/* ---- Happiness state machine config ------------------------------- */
+// The panic line — always styled with a shout + a burst of frantic bobbing.
+const MISSUS_LINE = "Oh no, the missus is coming. Feed me another, quick!";
+const HAPPINESS_STATES = [
+  { name:"Patient", min:0, max:4,
+    quips:["Cheers.","Ta, mate.","Lovely, that.","Much obliged.","Grand.",
+           "Right, that's the ticket.","Ooh, that's the good stuff.","Bit early, but why not."] },
+  { name:"Chuffed", min:5, max:14,
+    quips:["Lovely stuff.","Go on then, one more.","Proper refreshing.","Don't mind if I do.","Smashing.",
+           "Right, who fancies a kebab after this?","Don't tell HR about this.","What happens at the pub stays at the pub."] },
+  { name:"Delighted", min:15, max:29,
+    quips:["Absolutely buzzing.","You're a good egg, you know that?","Top drawer, this.","Bang on, mate.","I could get used to this.",
+           "I've had worse dates than this, you know.","This stays between us and the bar tarte.", MISSUS_LINE] },
+  { name:"Over the moon", min:30, max:49,
+    quips:["Best team in the world, this.","Right, pub quiz, everyone's invited!","I love you lot, I do.","We're having a party!","Round on me!",
+           "One more and I'll show you me tattoo.","You're much fitter than my last assistant.","If the missus asks, this is a team-building exercise.", MISSUS_LINE] },
+  { name:"Best day of his life", min:50, max:Infinity,
+    quips:["I'm not crying, you're crying.","Everyone gets a promotion!","Best day of my life, this.","You beautiful people!","Never leaving this pub!",
+           "Careful, I'm a married man. Mostly.","One more and I'll show you me tattoo.","This stays between us and the bar tarte.", MISSUS_LINE] },
+];
+const ARG_QUIPS = ["Lovely drop, this. Very... Patagonian.","Don't tell Buenos Aires.","Tastes like the pampas, this.","Gracias, amigo. Ha!"];
+
+/* ---- Game state --------------------------------------------------- */
+let beers = 0;
+let supply = 0;
+let supplyMax = 0;                 // supply size at last refill (for the drain-in-steps crate)
+let mode = "IDLE";                 // IDLE | DRAGGING | GULPING | OUTAGE
+let idleFrame = 0;
+let gulpFrame = 0;
+let muted = false;
+let flagActive = false;            // Argentina pennant shown for current supply
+let argentinaQuipNext = false;
+let pendingOutage = false;
+// speech-frequency bookkeeping (Gaf speaks ~40% of gulps, with forced exceptions)
+let justRefilled = false;          // force a quip on the first beer after any refill dialog
+let spokeLastBeer = false;         // never two bubbles in a row unless forced
+let lastSpeechState = -1;          // force a quip on the first beer in each new happiness state
+const ARG_THRESHOLD = rand(25,35); // cumulative beers to unlock the "steal" dialog
+let pint = null;
+let homeX = 0, homeY = 0;
+
+/* ---- Audio (Web Audio API only) ----------------------------------- */
+let actx = null;
+function audio(){
+  if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} }
+  if(actx && actx.state==="suspended") actx.resume();
+  return actx;
+}
+function tone(freq, t0, dur, type="square", vol=0.14){
+  const c = audio(); if(!c || muted) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+  o.connect(g).connect(c.destination);
+  o.start(t0); o.stop(t0+dur+0.02);
+}
+function playPop(){ const c=audio(); if(!c) return; const t=c.currentTime; tone(660,t,0.08,"square",0.13); tone(990,t+0.03,0.06,"square",0.10); }
+function playGlug(){ const c=audio(); if(!c) return; const t=c.currentTime; [300,240,180].forEach((f,i)=>tone(f,t+i*0.25,0.18,"sawtooth",0.16)); }
+function playChime(){ const c=audio(); if(!c) return; const t=c.currentTime; tone(523,t,0.16,"triangle",0.15); tone(784,t+0.14,0.28,"triangle",0.15); }
+function playCheeky(){ const c=audio(); if(!c) return; const t=c.currentTime; tone(660,t,0.1,"triangle",0.15); tone(880,t+0.09,0.1,"triangle",0.15); tone(1175,t+0.18,0.22,"triangle",0.15); }
+
+/* ---- Helpers ------------------------------------------------------ */
+function stateIndex(){
+  for(let i=0;i<HAPPINESS_STATES.length;i++){ if(beers<=HAPPINESS_STATES[i].max) return i; }
+  return HAPPINESS_STATES.length-1;
+}
+
+/* ================================================================== *
+ *  GAF ARTWORK  — inline SVG, 1-bit. Shared parts, swap per state.    *
+ * ================================================================== */
+function armsDown(){
+  return `<path d="M46 150 q-16 22 -8 46" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <path d="M154 150 q16 22 8 46" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+}
+function thumbUp(x,y,dir){ // dir 1 = point out-right
+  const fx = x, fy = y;
+  return `<circle cx="${fx}" cy="${fy}" r="10" fill="#fff" stroke="#000" stroke-width="3"/>
+          <rect x="${fx-4}" y="${fy-20}" width="8" height="15" rx="4" fill="#fff" stroke="#000" stroke-width="3"/>`;
+}
+function armThumb(side){ // one raised thumbs-up arm on given side, other arm down
+  if(side==="right"){
+    return `<path d="M46 150 q-16 22 -8 46" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/>
+            <path d="M154 148 q24 -8 30 -34" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/>
+            ${thumbUp(186,110)}`;
+  }
+}
+function armsUp(){ // both arms up celebrating
+  return `<path d="M46 148 q-24 -8 -30 -34" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/>
+          ${thumbUp(14,110)}
+          <path d="M154 148 q24 -8 30 -34" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/>
+          ${thumbUp(186,110)}`;
+}
+
+function drawGaf(idx, pose){
+  const puff = pose==="gulp0", throat = pose==="gulp1", gulping = puff||throat;
+  // bob + sway offsets (frame based, like the egg game's two-frame idle)
+  let tx=0, ty=0;
+  if(!gulping){
+    ty = pose==="idleUp" ? -5 : 0;
+    if(idx>=3) tx = pose==="idleUp" ? -7 : 7;   // sway side to side
+  } else {
+    ty = throat ? 2 : -2;
+  }
+
+  let s = "";
+
+  /* legs + feet (drawn first, behind body) */
+  s += `<rect x="80" y="214" width="11" height="30" fill="#fff" stroke="#000" stroke-width="3"/>
+        <rect x="109" y="214" width="11" height="30" fill="#fff" stroke="#000" stroke-width="3"/>
+        <ellipse cx="82" cy="246" rx="13" ry="6" fill="#000"/>
+        <ellipse cx="118" cy="246" rx="13" ry="6" fill="#000"/>`;
+
+  /* arms (behind body so hands peek at sides/top) */
+  if(idx>=3 || (gulping && idx>=3)) s += armsUp();
+  else if(idx===2) s += armThumb("right");
+  else s += armsDown();
+
+  /* body */
+  s += `<ellipse cx="100" cy="150" rx="60" ry="72" fill="#fff" stroke="#000" stroke-width="3"/>`;
+
+  /* throat bulge during the gulp */
+  if(throat) s += `<ellipse cx="100" cy="196" rx="15" ry="18" fill="#fff" stroke="#000" stroke-width="3"/>`;
+
+  /* flat cap (British) */
+  s += `<path d="M48 92 a52 40 0 0 1 104 0 Z" fill="#fff" stroke="#000" stroke-width="3"/>
+        <path d="M150 90 q26 -2 34 8 q-14 9 -36 4 Z" fill="#fff" stroke="#000" stroke-width="3"/>
+        <path d="M48 92 q52 12 104 0" fill="none" stroke="#000" stroke-width="2"/>`;
+
+  /* eyes */
+  if(idx>=3){ // happy arcs  ^ ^
+    s += `<path d="M72 128 q10 -13 20 0" stroke="#000" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M108 128 q10 -13 20 0" stroke="#000" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  } else {
+    s += `<circle cx="82" cy="126" r="5.5" fill="#000"/><circle cx="118" cy="126" r="5.5" fill="#000"/>`;
+  }
+
+  /* rosy hatched cheeks (idx>=2) */
+  if(idx>=2){
+    s += `<circle cx="62" cy="150" r="11" fill="url(#hatchFine)" stroke="#000" stroke-width="2"/>
+          <circle cx="138" cy="150" r="11" fill="url(#hatchFine)" stroke="#000" stroke-width="2"/>`;
+  }
+
+  /* puffed cheeks during gulp0 */
+  if(puff){
+    s += `<circle cx="74" cy="166" r="13" fill="#fff" stroke="#000" stroke-width="3"/>
+          <circle cx="126" cy="166" r="13" fill="#fff" stroke="#000" stroke-width="3"/>`;
+  }
+
+  /* mouth */
+  if(gulping){
+    s += `<path d="M86 168 q14 7 28 0" stroke="#000" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  } else if(idx>=4){
+    s += `<path d="M70 156 q30 40 60 0 Z" fill="#000"/>
+          <path d="M76 160 q24 7 48 0" stroke="#fff" stroke-width="3" fill="none"/>`;
+  } else if(idx>=2){
+    s += `<path d="M74 158 q26 30 52 0 Z" fill="#000"/>`;
+  } else {
+    s += `<ellipse cx="100" cy="170" rx="13" ry="10" fill="#000"/>`;
+  }
+
+  /* collar + tie (the "boss" tell) */
+  s += `<path d="M88 184 L100 198 L112 184" stroke="#000" stroke-width="3" fill="none"/>
+        <path d="M94 196 L106 196 L104 205 L96 205 Z" fill="#000"/>
+        <path d="M96 205 L104 205 L109 238 L100 246 L91 238 Z" fill="#000"/>`;
+
+  return `<g transform="translate(${tx},${ty})">${s}</g>`;
+}
+
+function renderGaf(){
+  const idx = stateIndex();
+  let pose;
+  if(mode==="GULPING") pose = gulpFrame ? "gulp1":"gulp0";
+  else pose = idleFrame ? "idleUp":"idleDown";
+  $("gafInner").innerHTML = drawGaf(idx, pose);
+}
+
+/* ---- Pint artwork ------------------------------------------------- */
+function pintSVG(){
+  return `<svg viewBox="0 0 58 82" width="58" height="82" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="beerH" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#000" stroke-width="2"/>
+      </pattern>
+    </defs>
+    <!-- glass body -->
+    <path d="M9 20 L49 20 L45 78 L13 78 Z" fill="url(#beerH)" stroke="#000" stroke-width="3"/>
+    <!-- handle -->
+    <path d="M49 30 q16 4 12 24 q-3 12 -14 12" fill="none" stroke="#000" stroke-width="3"/>
+    <!-- foam cap: bumpy semicircles -->
+    <path d="M9 20 q3 -12 11 -6 q4 -12 12 -4 q6 -12 14 -2 q6 -2 3 12 Z" fill="#fff" stroke="#000" stroke-width="3"/>
+    <!-- little shine -->
+    <line x1="17" y1="30" x2="15" y2="70" stroke="#fff" stroke-width="3"/>
+  </svg>`;
+}
+
+/* ---- Crate artwork ------------------------------------------------ *
+ * A proper wooden bottle-crate seen at a slight angle: front face with
+ * two slats + a gap + corner posts, a hatched right-side face for depth,
+ * a stencilled "GAF'S", a cut-out handle, and six pints standing in it.  */
+
+// Six standing pints, chest-up above the rim, slightly overlapping.
+// `slot` positions them; two of them are shorter so it isn't copy-paste.
+const PINT_TOPS = [50, 44, 54, 46, 58, 48];   // per-slot top-Y (lower = taller)
+function cratePint(cx, topY){
+  const hw = 15;                                // half-width at rim
+  const foamY = topY;
+  // bumpy foam cap: three semicircles
+  const foam = `M${cx-hw} ${foamY+7}
+    a5 5 0 0 1 10 0 a5 5 0 0 1 10 0 a5 5 0 0 1 10 0
+    L${cx+hw} ${foamY+9} L${cx-hw} ${foamY+9} Z`;
+  // glass body, tucked behind the crate front (base at y=100, front hides y>=88)
+  const body = `M${cx-hw} ${foamY+9} L${cx+hw} ${foamY+9} L${cx+hw-3} 100 L${cx-hw+3} 100 Z`;
+  return `<path d="${body}" fill="url(#beerC)" stroke="#000" stroke-width="2.5"/>
+          <path d="${foam}" fill="#fff" stroke="#000" stroke-width="2.5"/>
+          <line x1="${cx-hw+3}" y1="${foamY+12}" x2="${cx-hw+2}" y2="96" stroke="#fff" stroke-width="2.5"/>`;
+}
+
+// How many pints are visible right now — drains in steps as supply falls.
+function visiblePintCount(){
+  if(supply<=0) return 0;
+  if(!supplyMax) return 6;
+  return Math.max(1, Math.min(6, Math.ceil(supply / supplyMax * 6)));
+}
+
+function crateSVG(){
+  // pints (drawn first so the crate front overlaps their bases)
+  let pints = "";
+  const n = visiblePintCount();
+  const slotX = [30, 58, 86, 114, 142, 168];
+  for(let i=0;i<n;i++){
+    pints += `<g class="silo" data-i="${i}">${cratePint(slotX[i], PINT_TOPS[i])}</g>`;
+  }
+
+  // Argentina pennant (unchanged behaviour) — stuck in the crate at the back
+  let flag = "";
+  if(flagActive){
+    flag = `<g transform="translate(150,2)">
+      <line x1="0" y1="0" x2="0" y2="46" stroke="#000" stroke-width="3"/>
+      <rect x="0" y="0" width="40" height="26" fill="#fff" stroke="#000" stroke-width="2"/>
+      <rect x="0" y="0" width="40" height="8.6" fill="url(#hatch2)"/>
+      <rect x="0" y="17.3" width="40" height="8.6" fill="url(#hatch2)"/>
+      <circle cx="20" cy="13" r="5" fill="#fff" stroke="#000" stroke-width="2"/>
+      <g stroke="#000" stroke-width="1.4">
+        <line x1="20" y1="4" x2="20" y2="22"/><line x1="11" y1="13" x2="29" y2="13"/>
+        <line x1="14" y1="7" x2="26" y2="19"/><line x1="26" y1="7" x2="14" y2="19"/>
+      </g>
+    </g>`;
+  }
+
+  return `<svg viewBox="0 0 220 170" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="hatch2" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#000" stroke-width="2"/>
+      </pattern>
+      <pattern id="hatchR" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="7" stroke="#000" stroke-width="1.6"/>
+      </pattern>
+      <pattern id="beerC" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#000" stroke-width="2"/>
+      </pattern>
+    </defs>
+
+    <!-- right-side depth face (hatched for shading) -->
+    <polygon points="176,86 204,72 204,150 176,164" fill="#fff" stroke="#000" stroke-width="3"/>
+    <polygon points="176,86 204,72 204,150 176,164" fill="url(#hatchR)"/>
+    <!-- top rim / opening (behind the pints) -->
+    <polygon points="10,86 176,86 204,72 38,72" fill="#fff" stroke="#000" stroke-width="3"/>
+
+    ${flag}
+    ${pints}
+
+    <!-- crate front: two slats with a visible gap + corner posts -->
+    <rect x="8"  y="120" width="168" height="14" fill="#c6c6c6" stroke="#000" stroke-width="2"/> <!-- gap (recess) -->
+    <rect x="8"  y="86"  width="168" height="34" fill="#fff" stroke="#000" stroke-width="3"/>   <!-- top slat -->
+    <rect x="8"  y="134" width="168" height="30" fill="#fff" stroke="#000" stroke-width="3"/>   <!-- bottom slat -->
+    <rect x="8"  y="86"  width="17"  height="78" fill="#fff" stroke="#000" stroke-width="3"/>   <!-- left post -->
+    <rect x="159" y="86" width="17"  height="78" fill="#fff" stroke="#000" stroke-width="3"/>   <!-- right post -->
+
+    <!-- wood grain: 2 short lines per slat -->
+    <g stroke="#000" stroke-width="1.4" opacity="0.85">
+      <line x1="30" y1="96"  x2="150" y2="96"/>
+      <line x1="34" y1="113" x2="120" y2="113"/>
+      <line x1="30" y1="143" x2="150" y2="143"/>
+      <line x1="34" y1="158" x2="120" y2="158"/>
+    </g>
+
+    <!-- cut-out handle hole in the top slat -->
+    <rect x="70" y="97" width="44" height="13" rx="6.5" fill="#c6c6c6" stroke="#000" stroke-width="2.5"/>
+
+    <!-- stencilled shipping-crate lettering on the bottom slat -->
+    <text x="92" y="154" text-anchor="middle" font-family="Monaco,'Courier New',monospace"
+          font-size="19" font-weight="bold" letter-spacing="3" fill="#000">GAF'S</text>
+  </svg>`;
+}
+function drawCrate(){ $("crate").innerHTML = crateSVG(); }
+
+/* ---- Restock animation: pop silhouettes back in one by one -------- */
+function restockAnimation(done){
+  drawCrate();
+  const silos = Array.from($("crate").querySelectorAll(".silo"));
+  silos.forEach(s=>{ s.style.opacity="0"; s.style.transformBox="fill-box"; s.style.transformOrigin="center bottom"; s.style.transform="scale(0.2)"; s.style.transition="transform .18s cubic-bezier(.3,1.6,.5,1),opacity .12s"; });
+  silos.forEach((s,i)=>{
+    setTimeout(()=>{ s.style.opacity="1"; s.style.transform="scale(1)"; playChime(); }, 120*i);
+  });
+  setTimeout(done, 120*silos.length + 250);
+}
+
+/* ================================================================== *
+ *  PINT DRAGGING                                                      *
+ * ================================================================== */
+function crateTopCenter(){
+  const r = $("crate").getBoundingClientRect();
+  return { x: r.left + r.width*0.30, y: r.top - 8 };
+}
+function computeHome(){
+  const c = crateTopCenter();
+  homeX = c.x - 29;   // pint width/2
+  homeY = c.y - 30;
+}
+function spawnPint(){
+  if(pint){ pint.remove(); pint=null; }
+  computeHome();
+  const el = document.createElement("div");
+  el.className = "pint wobble";
+  el.innerHTML = pintSVG();
+  el.style.left = homeX+"px";
+  el.style.top  = homeY+"px";
+  $("pintLayer").appendChild(el);
+  pint = el;
+  el.addEventListener("pointerdown", onGrab);
+}
+function removePint(){ if(pint){ pint.remove(); pint=null; } }
+
+let dragOffX=0, dragOffY=0;
+function onGrab(e){
+  if(mode!=="IDLE" || !pint) return;
+  e.preventDefault();
+  audio(); playPop();
+  mode = "DRAGGING";
+  pint.classList.remove("wobble");
+  pint.classList.add("grabbing");
+  try{ pint.setPointerCapture(e.pointerId); }catch(_){}
+  const r = pint.getBoundingClientRect();
+  dragOffX = e.clientX - (r.left + r.width/2);
+  dragOffY = e.clientY - (r.top + r.height/2);
+  moveTo(e.clientX, e.clientY);
+  pint.addEventListener("pointermove", onDrag);
+  pint.addEventListener("pointerup", onDrop);
+  pint.addEventListener("pointercancel", onDrop);
+}
+function moveTo(cx,cy){
+  // centered under the cursor
+  pint.style.left = (cx - dragOffX - 29) + "px";
+  pint.style.top  = (cy - dragOffY - 41) + "px";
+}
+function onDrag(e){ if(mode!=="DRAGGING"||!pint) return; e.preventDefault(); moveTo(e.clientX,e.clientY); }
+function onDrop(e){
+  if(mode!=="DRAGGING"||!pint) return;
+  pint.removeEventListener("pointermove", onDrag);
+  pint.removeEventListener("pointerup", onDrop);
+  pint.removeEventListener("pointercancel", onDrop);
+
+  const pr = pint.getBoundingClientRect();
+  const px = pr.left + pr.width/2, py = pr.top + pr.height/2;
+  const mt = $("mouthTarget").getBoundingClientRect();
+  const mx = mt.left, my = mt.top;
+  const dist = Math.hypot(px-mx, py-my);
+
+  if(dist <= 100){
+    mode = "IDLE";
+    removePint();
+    feed();
+  } else {
+    // animate back to the crate
+    mode = "IDLE";
+    pint.classList.remove("grabbing");
+    pint.style.left = homeX+"px";
+    pint.style.top  = homeY+"px";
+    const p = pint;
+    setTimeout(()=>{ if(p===pint) p.classList.add("wobble"); }, 300);
+  }
+}
+
+/* ================================================================== *
+ *  FEEDING → GULP → speech / milestone / outage                       *
+ * ================================================================== */
+function feed(){
+  beers++; supply--;
+  updateCounter();
+  mode = "GULPING";
+  playGlug();
+  runGulpFrames(()=>{
+    mode = "IDLE";
+    const idx = stateIndex();
+
+    // --- Speech frequency: ~40% of gulps, with forced exceptions ---
+    const forced = (beers === 1) || justRefilled || (idx !== lastSpeechState);
+    justRefilled = false;
+    let willSpeak;
+    if(forced) willSpeak = true;
+    else if(spokeLastBeer) willSpeak = false;   // no two bubbles in a row unless forced
+    else willSpeak = Math.random() < 0.4;
+    lastSpeechState = idx;
+
+    if(willSpeak){
+      let quip;
+      if(argentinaQuipNext){ quip = pick(ARG_QUIPS); argentinaQuipNext=false; }
+      else quip = pick(HAPPINESS_STATES[idx].quips);
+      const panic = (quip === MISSUS_LINE);
+      showSpeech(quip, panic);
+      if(panic) panicBob();
+      spokeLastBeer = true;
+    } else {
+      spokeLastBeer = false;
+    }
+
+    const milestone = (beers % 10 === 0);
+    const outage = (supply <= 0);
+
+    if(milestone) showMilestone(beers);
+    if(outage){
+      if(milestone) pendingOutage = true;   // show milestone first, then outage
+      else doOutage();
+    } else {
+      drawCrate();     // crate visibly drains toward empty as supply falls
+      spawnPint();
+    }
+  });
+}
+
+function runGulpFrames(done){
+  gulpFrame = 0; renderGaf();
+  const iv = setInterval(()=>{ gulpFrame ^= 1; renderGaf(); }, 150);
+  setTimeout(()=>{ clearInterval(iv); renderGaf(); done(); }, 900);
+}
+
+/* ---- speech bubble ------------------------------------------------ */
+let speechTimer = null;
+function showSpeech(text, panic){
+  const el = $("speech");
+  el.textContent = text;
+  el.classList.toggle("panic", !!panic);
+  el.classList.remove("hidden");
+  clearTimeout(speechTimer);
+  speechTimer = setTimeout(()=>{ el.classList.add("hidden"); el.classList.remove("panic"); }, 2000);
+}
+
+/* ---- milestone popup (non-modal, retro) --------------------------- */
+function showMilestone(n){
+  const ov = $("overlay");
+  ov.className = "";                 // non-blocking overlay
+  ov.style.pointerEvents = "none";
+  ov.classList.remove("hidden");
+  ov.innerHTML = `<div class="macwin" style="pointer-events:auto">
+      <div class="bar"><div class="closebox"></div></div>
+      <div class="body">
+        <div class="big">${n} BEERS</div>
+        <div class="sub">GAF THANKS YOU</div>
+      </div>
+    </div>`;
+  playChime();
+  const win = ov.querySelector(".macwin");
+  let closed = false;
+  const close = ()=>{
+    if(closed) return; closed = true;
+    clearTimeout(t);
+    ov.classList.add("hidden");
+    ov.innerHTML = "";
+    if(pendingOutage){ pendingOutage=false; doOutage(); }
+  };
+  win.addEventListener("click", close);
+  const t = setTimeout(close, 4000);
+}
+
+/* ================================================================== *
+ *  OUTAGE popups (modal Mac dialog with text input)                   *
+ * ================================================================== */
+function doOutage(){
+  mode = "OUTAGE";
+  removePint();
+  drawCrate();                       // crate is empty now
+
+  const flirt = (rand(1,3) === 1);   // 1-in-3 chance
+  const steal = beers >= ARG_THRESHOLD;
+  let promptText, type;
+  if(flirt){ promptText = "OUT OF BEER. FLIRT WITH THE BAR TARTE FOR MORE BEER? (TYPE YES)"; type="flirt"; }
+  else if(steal){ promptText = "OUT OF BEER. STEAL ARGENTINA'S BEER? (TYPE YES)"; type="steal"; }
+  else { promptText = "OUT OF BEER. BUY MORE PINTS? (TYPE YES)"; type="buy"; }
+
+  const ov = $("overlay");
+  ov.className = "blocking";
+  ov.style.pointerEvents = "auto";
+  ov.classList.remove("hidden");
+  ov.innerHTML = `<div class="macwin">
+      <div class="bar"><div class="closebox"></div></div>
+      <div class="body">
+        <div class="prompt">${promptText}</div>
+        <input id="outIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div class="btnrow"><button class="ok">OK</button></div>
+        <div class="warn"></div>
+      </div>
+    </div>`;
+  const win = ov.querySelector(".macwin");
+  const input = $("outIn");
+  const warn = win.querySelector(".warn");
+  setTimeout(()=>input.focus(), 30);
+
+  function submit(){
+    const v = input.value.trim().toLowerCase();
+    if(v === "yes"){ resolveOutage(type, win, ov); }
+    else {
+      win.classList.remove("shake"); void win.offsetWidth; win.classList.add("shake");
+      warn.textContent = "GAF IS WAITING.";
+      input.value = ""; input.focus();
+    }
+  }
+  win.querySelector(".ok").addEventListener("click", submit);
+  input.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); submit(); } });
+}
+
+function resolveOutage(type, win, ov){
+  const finish = ()=>{
+    ov.classList.add("hidden"); ov.style.pointerEvents="none"; ov.innerHTML="";
+    // new random supply + flag state
+    supply = rand(7,15);
+    supplyMax = supply;
+    justRefilled = true;               // force a quip on the first beer after a refill
+    if(type==="steal"){ flagActive = true; argentinaQuipNext = true; }
+    else { flagActive = false; }
+    restockAnimation(()=>{ mode = "IDLE"; spawnPint(); });
+  };
+  if(type==="flirt"){
+    win.classList.add("nice");
+    win.querySelector(".body").innerHTML = `<div class="big" style="font-size:44px">NICE!</div>`;
+    playCheeky();
+    setTimeout(finish, 1000);
+  } else {
+    finish();
+  }
+}
+
+/* ---- floating hearts / notes (best-day state) --------------------- */
+const HEART = `<svg viewBox="0 0 20 20" width="20" height="20"><path d="M10 18 C-2 9 3 1 10 6 C17 1 22 9 10 18 Z" fill="#000"/></svg>`;
+const NOTE  = `<svg viewBox="0 0 20 20" width="18" height="20"><path d="M7 3 L15 1 L15 4 L7 6 Z" fill="#000"/><circle cx="6" cy="15" r="3.5" fill="#000"/><circle cx="14" cy="13" r="3.5" fill="#000"/><rect x="6" y="4" width="2" height="11" fill="#000"/><rect x="14" y="2" width="2" height="11" fill="#000"/></svg>`;
+function spawnFloat(){
+  const g = $("gaf").getBoundingClientRect();
+  const play = $("play").getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "float";
+  el.innerHTML = Math.random()<0.5 ? HEART : NOTE;
+  el.style.left = (g.left - play.left + 40 + Math.random()*120) + "px";
+  el.style.top  = (g.top  - play.top  + 40 + Math.random()*60) + "px";
+  $("play").appendChild(el);
+  setTimeout(()=>el.remove(), 2500);
+}
+
+/* ---- counter + mute ----------------------------------------------- */
+function updateCounter(){ $("counter").textContent = "BEERS: " + beers; }
+const SPK_ON  = `<svg viewBox="0 0 24 24" width="18" height="16"><path d="M3 9 L7 9 L12 5 L12 19 L7 15 L3 15 Z" fill="#000"/><path d="M15 8 q4 4 0 8" stroke="#000" stroke-width="2" fill="none"/><path d="M17 5 q7 7 0 14" stroke="#000" stroke-width="2" fill="none"/></svg>`;
+const SPK_OFF = `<svg viewBox="0 0 24 24" width="18" height="16"><path d="M3 9 L7 9 L12 5 L12 19 L7 15 L3 15 Z" fill="#000"/><line x1="15" y1="8" x2="22" y2="16" stroke="#000" stroke-width="2"/><line x1="22" y1="8" x2="15" y2="16" stroke="#000" stroke-width="2"/></svg>`;
+function renderMute(){ $("mutebtn").innerHTML = muted ? SPK_OFF : SPK_ON; }
+function toggleMute(){ muted = !muted; renderMute(); }
+
+/* ================================================================== *
+ *  LOOPS + INIT                                                       *
+ * ================================================================== */
+// idle bob (self-scheduling so the panic burst can temporarily speed it up)
+let idleDelay = 400, panicTimer = null;
+(function idleTick(){
+  if(mode==="IDLE"){ idleFrame ^= 1; renderGaf(); }
+  setTimeout(idleTick, idleDelay);
+})();
+function panicBob(){                 // frantic "quick, another!" bobbing for 3s
+  idleDelay = 150;
+  clearTimeout(panicTimer);
+  panicTimer = setTimeout(()=>{ idleDelay = 400; }, 3000);
+}
+setInterval(()=>{ if(mode==="IDLE" && stateIndex()===4) spawnFloat(); }, 550);
+setInterval(()=>{ // occasional small jump on best-day
+  if(mode==="IDLE" && stateIndex()===4 && Math.random()<0.5){
+    const svg = $("gafSvg");
+    svg.style.transform = "translateY(-22px)";
+    setTimeout(()=>{ svg.style.transform=""; }, 260);
+  }
+}, 2600);
+
+window.addEventListener("keydown", e=>{ if(e.key==="m"||e.key==="M") toggleMute(); });
+$("mutebtn").addEventListener("click", ()=>{ audio(); toggleMute(); });
+window.addEventListener("resize", ()=>{
+  if(pint && mode!=="DRAGGING"){ computeHome(); pint.style.left=homeX+"px"; pint.style.top=homeY+"px"; }
+});
+
+function init(){
+  supply = rand(7,15);
+  supplyMax = supply;
+  flagActive = false;
+  renderMute();
+  updateCounter();
+  renderGaf();
+  drawCrate();
+  spawnPint();
+}
+init();
+</script>
+</body>
+</html>
